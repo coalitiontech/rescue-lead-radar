@@ -1,0 +1,23 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# New > Blueprint in the Render dashboard, pick this repo, and Render creates everything below.
+services:
+  - type: web
+    name: rescue-lead-radar
+    runtime: node
+    region: ohio            # US region: Cobb County + FEMA servers only accept US traffic
+    plan: starter           # always-on; the free plan sleeps after 15 min and loses data on restart
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DASHBOARD_PASSWORD   # optional: set a value in the dashboard to require a login
+        sync: false
+      - key: ANTHROPIC_API_KEY    # optional: enables Claude-written outreach drafts
+        sync: false
+    disk:
+      name: lead-radar-data       # keeps lead statuses, notes, job values and the parcel cache across deploys
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1

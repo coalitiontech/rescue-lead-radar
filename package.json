@@ -1,0 +1,15 @@
+{
+  "name": "rescue-lead-radar",
+  "version": "0.1.0",
+  "description": "Water-damage lead radar for Rescue Restoration (metro Atlanta): turns public weather, gauge, freeze and incident records into qualified, contactable leads.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "snapshot": "node server.js --refresh-only && node scripts/build-static.mjs"
+  },
+  "engines": { "node": ">=20 <25" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

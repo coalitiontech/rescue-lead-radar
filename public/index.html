@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Radar — Rescue Restoration · Water Damage</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="title">Lead Radar<span class="for">Rescue Restoration, water damage</span></div>
+    <div class="sub">Public weather, creek-gauge, freeze and incident records for metro Atlanta, scored as restoration leads</div>
+  </div>
+  <div class="top-right">
+    <div id="refreshInfo" class="muted small">Loading…</div>
+  </div>
+</header>
+
+<section class="kpis" id="kpis"></section>
+
+<nav class="tabs">
+  <button data-tab="leads" class="active">Leads</button>
+  <button data-tab="triggers">Triggers</button>
+  <button data-tab="playbooks">Flood-street playbooks</button>
+  <button data-tab="freeze">Freeze watch</button>
+  <button data-tab="results">Pilot results</button>
+  <button data-tab="sources">Sources &amp; method</button>
+</nav>
+
+<main>
+  <!-- LEADS -->
+  <section id="tab-leads" class="tab active">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search address, owner, street, trigger…">
+      <select id="fTier"><option value="">All quality</option><option>Hot</option><option>Warm</option><option>Nurture</option></select>
+      <select id="fKind"><option value="">All triggers</option><option value="flood">Flood / flash flood</option><option value="storm">Storm / roof / tree</option><option value="freeze">Freeze / burst pipe</option><option value="fire">Fire (suppression water)</option><option value="water">Water-main break</option></select>
+      <select id="fArea"><option value="">All service areas</option></select>
+      <select id="fDays"><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="9999" selected>All 30 days</option><option value="custom">Date range…</option></select>
+      <span id="dateRange" class="daterange" hidden><label>From <input type="date" id="fFrom"></label><label>To <input type="date" id="fTo"></label></span>
+      <select id="fStatus"><option value="">Any status</option></select>
+      <select id="fOwner"><option value="">All owners</option><option value="Property">Named owners only</option><option>Individual</option><option>Business</option><option>Trust / estate</option><option>Lender</option><option>Nonprofit / church</option><option>Government</option></select>
+      <label class="chk"><input type="checkbox" id="fContact"> Has mailing contact</label>
+      <button id="exportBtn" class="btn ghost">Export CSV for Monday.com</button>
+    </div>
+    <div class="split">
+      <div class="tablewrap">
+        <table id="leadTable">
+          <thead><tr>
+            <th data-sort="score">Score</th><th data-sort="date">Event date</th><th data-sort="type">Trigger / source</th>
+            <th data-sort="address">Property</th><th data-sort="owner">Owner &amp; contact</th><th data-sort="yearBuilt">Built</th>
+            <th data-sort="floodZone">Flood zone</th><th data-sort="status">Status</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="leadCount" class="muted small pad"></div>
+      </div>
+      <div id="map"></div>
+    </div>
+  </section>
+
+  <!-- TRIGGERS -->
+  <section id="tab-triggers" class="tab">
+    <p class="intro">Every public event the radar has detected in Rescue Restoration's service area, newest first. Each one fans out into property-level leads on the Leads tab.</p>
+    <div id="triggerList" class="rows"></div>
+  </section>
+
+  <!-- PLAYBOOKS -->
+  <section id="tab-playbooks" class="tab">
+    <p class="intro">Pre-built outreach for repeat-flood streets. NWS publishes which streets flood at each creek-gauge level. The radar matches those streets to county parcels ahead of time, so mail and door-hanger lists are ready. When a gauge observes or forecasts a level, that level's list goes live the same day. Send the pre-season prep piece before storm season.</p>
+    <div class="filters">
+      <label class="chk" for="pbSort">Sort by</label>
+      <select id="pbSort">
+        <option value="levels">Most impact levels</option>
+        <option value="name">Gauge name (A–Z)</option>
+        <option value="stage">Current water level (highest first)</option>
+        <option value="nearFlood">Closest to flood stage</option>
+      </select>
+    </div>
+    <div id="playbookList"></div>
+  </section>
+
+  <!-- FREEZE -->
+  <section id="tab-freeze" class="tab">
+    <p class="intro">Burst-pipe trigger. Days at or below 20°F, or with 6+ hours at or below 25°F, are flagged per service area. Forecast freezes create preparedness outreach. Past freezes create follow-up leads timed to the thaw, when split pipes start leaking. These leads are slated to point to the frozen-pipe page now being built.</p>
+    <div id="freezeChart" class="chart"></div>
+    <div id="freezeEvents" class="rows"></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="tab-results" class="tab">
+    <p class="intro">The pilot is measured on <b>booked and paid jobs</b>, not on leads or clicks. Update lead status as the team works them, or import a Monday.com board export (CSV with an address or Lead ID column, plus Status and Job Value) to match jobs back to radar leads.</p>
+    <div class="results-grid">
+      <div id="funnel" class="panel"></div>
+      <div class="panel">
+        <h3>Import Monday.com board export</h3>
+        <input type="file" id="mondayFile" accept=".csv">
+        <div id="importResult" class="muted small"></div>
+        <h3 style="margin-top:18px">By trigger type</h3>
+        <div id="byKind"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOURCES -->
+  <section id="tab-sources" class="tab">
+    <div id="sourceStatus" class="tablewrap"></div>
+    <div class="panel method">
+      <h3>How a lead is qualified (score 0–100)</h3>
+      <ul>
+        <li><b>Trigger severity (0–40):</b> flash-flood report, gauge flood category, tornado or tree-on-house, hard freeze, structure fire, and so on. Remarks that mention homes, basements or roofs score higher.</li>
+        <li><b>Exposure (0–20):</b> the property is on a street NWS lists as flooding at that stage, or its distance from the report point.</li>
+        <li><b>Recency (0–20):</b> under 24 h scores highest. Water becomes mold in 24–48 h, so the first company to call wins.</li>
+        <li><b>Property (0–20):</b> pre-1960 or pre-1985 construction (old supply lines), FEMA flood zone, residential, owner-occupied (mailing address matches the site), basement.</li>
+        <li><b>Tiers:</b> <span class="tier Hot">Hot</span> 70 and up, <span class="tier Warm">Warm</span> 50–69, <span class="tier">Nurture</span> under 50.</li>
+      </ul>
+      <h3>Contact data and compliance</h3>
+      <ul>
+        <li>Public records give the <b>owner name and mailing address</b> (county tax assessor). That supports direct mail, door hangers and in-person visits immediately.</li>
+        <li>Phone and email are not public record. Leads are flagged "skip-trace" for an optional append vendor. Do not call or text appended numbers without TCPA/DNC scrubbing, and never auto-dial or text without prior express consent.</li>
+        <li>Outreach drafts are educational and neighborly ("free moisture inspection"). They never claim a home is damaged.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<!-- Lead drawer -->
+<aside id="drawer" class="drawer"><div class="drawer-inner" id="drawerBody"></div></aside>
+<div id="toast" class="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
